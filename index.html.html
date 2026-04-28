@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playcloudcafe — Task Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Sarabun',sans-serif;background:#F0F7FB;color:#1A2E4A;font-size:14px}
+  header{background:linear-gradient(135deg,#1A2E4A 0%,#0D4F6E 100%);color:#fff;padding:18px 24px;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:20px;font-weight:700}
+  header p{font-size:12px;color:#7FBFD4;margin-top:2px}
+  .stats-bar{display:flex;gap:12px;padding:16px 24px;background:#fff;border-bottom:1px solid #DDE8EF}
+  .stat{text-align:center;flex:1;padding:10px;border-radius:8px}
+  .stat-n{font-size:26px;font-weight:700}
+  .stat-l{font-size:10px;color:#8899AA;margin-top:2px}
+  .s-total{background:#EEF7FB;color:#0097B2}
+  .s-done{background:#EDFAF3;color:#27AE60}
+  .s-doing{background:#FFF8EC;color:#F5A623}
+  .s-pending{background:#F5F5F5;color:#8899AA}
+  .controls{display:flex;gap:10px;padding:14px 24px;background:#fff;border-bottom:1px solid #DDE8EF;flex-wrap:wrap;align-items:center}
+  .controls input{border:1px solid #DDE8EF;border-radius:6px;padding:7px 12px;font-size:13px;font-family:'Sarabun',sans-serif;width:240px}
+  .filter-btn{border:1px solid #DDE8EF;background:#fff;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:12px;font-family:'Sarabun',sans-serif;transition:all .15s}
+  .filter-btn.active,.filter-btn:hover{background:#0097B2;color:#fff;border-color:#0097B2}
+  .progress-section{padding:14px 24px;background:#fff;border-bottom:1px solid #DDE8EF}
+  .progress-section h3{font-size:13px;font-weight:600;margin-bottom:8px;color:#1A2E4A}
+  .progress-bar{height:8px;background:#E5EEF4;border-radius:4px;overflow:hidden;margin-bottom:4px}
+  .progress-fill{height:100%;border-radius:4px;transition:width .5s ease}
+  .role-progress{display:flex;gap:16px;flex-wrap:wrap}
+  .role-item{flex:1;min-width:160px}
+  .role-name{font-size:11px;font-weight:600;margin-bottom:3px;display:flex;justify-content:space-between}
+  .main{padding:20px 24px}
+  .section{margin-bottom:20px}
+  .section-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;cursor:pointer;user-select:none}
+  .section-header h2{font-size:15px;font-weight:700}
+  .section-tag{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;color:#fff}
+  .section-count{font-size:11px;color:#8899AA;margin-left:auto}
+  .toggle-icon{font-size:12px;color:#8899AA;transition:transform .2s}
+  .section-body{display:grid;gap:8px}
+  .task-card{background:#fff;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;border:1.5px solid transparent;transition:all .2s;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .task-card:hover{box-shadow:0 3px 10px rgba(0,0,0,.1);transform:translateY(-1px)}
+  .task-card.done{opacity:.7;background:#F9FDFA}
+  .task-card.doing{border-color:#F5A623;background:#FFFDF6}
+  .checkbox{width:20px;height:20px;border-radius:50%;border:2px solid #DDE8EF;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+  .checkbox.checked{background:#27AE60;border-color:#27AE60;color:#fff;font-size:11px}
+  .checkbox.doing{background:#F5A623;border-color:#F5A623;color:#fff;font-size:10px}
+  .task-info{flex:1;min-width:0}
+  .task-title{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .task-card.done .task-title{text-decoration:line-through;color:#8899AA}
+  .task-meta{display:flex;gap:8px;margin-top:3px;flex-wrap:wrap}
+  .meta-tag{font-size:10px;padding:1px 8px;border-radius:10px;font-weight:600}
+  .owner-tag{background:#EEF7FB;color:#0097B2}
+  .date-tag{background:#F5F5F5;color:#8899AA}
+  .pri-high{background:#FDECEC;color:#E74C3C}
+  .pri-mid{background:#FFF3DC;color:#F5A623}
+  .pri-low{background:#EDFAF3;color:#27AE60}
+  .status-select{border:1px solid #DDE8EF;border-radius:6px;padding:4px 8px;font-size:11px;font-family:'Sarabun',sans-serif;background:#fff;cursor:pointer;color:#1A2E4A}
+  .timeline{background:#fff;border-radius:12px;padding:18px;margin-bottom:20px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .timeline h3{font-size:14px;font-weight:700;margin-bottom:12px;color:#1A2E4A}
+  .gantt-row{display:flex;align-items:center;margin-bottom:6px;gap:8px}
+  .gantt-label{width:160px;font-size:11px;font-weight:600;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gantt-track{flex:1;height:22px;background:#F0F5F9;border-radius:4px;position:relative;overflow:hidden}
+  .gantt-bar{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:6px;font-size:9px;color:#fff;font-weight:600;position:absolute;top:0;transition:width .5s ease}
+  .month-markers{display:flex;margin-left:168px;margin-bottom:4px}
+  .month-marker{flex:1;font-size:9px;color:#8899AA;font-weight:600}
+  .summary-bar{background:linear-gradient(135deg,#1A2E4A,#0D4F6E);color:#fff;padding:12px 24px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+  .sum-item{font-size:11px;color:#7FBFD4}
+  .sum-item span{color:#fff;font-weight:700;font-size:14px}
+  @media(max-width:600px){.stats-bar{flex-wrap:wrap}.stat{min-width:45%}.controls input{width:100%}}
+  .week1-tag{background:#1A2E4A !important}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🌤️ Playcloudcafe — Marketing Task Tracker</h1>
+    <p>แผนกลยุทธ์ 90 วัน + แผนรายวัน สัปดาห์ที่ 1 | เม.ย.–ก.ค. 2569</p>
+  </div>
+  <div style="font-size:12px;color:#7FBFD4;text-align:right">
+    อัพเดตล่าสุด: <span id="lastUpdate">—</span><br>
+    <span id="dateToday"></span>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat s-total"><div class="stat-n" id="st-total">0</div><div class="stat-l">งานทั้งหมด</div></div>
+  <div class="stat s-done"><div class="stat-n" id="st-done">0</div><div class="stat-l">เสร็จแล้ว ✓</div></div>
+  <div class="stat s-doing"><div class="stat-n" id="st-doing">0</div><div class="stat-l">กำลังทำ ⚡</div></div>
+  <div class="stat s-pending"><div class="stat-n" id="st-pending">0</div><div class="stat-l">รอดำเนินการ</div></div>
+</div>
+
+<div class="progress-section">
+  <h3>ความคืบหน้าแต่ละทีม</h3>
+  <div class="role-progress" id="roleProgress"></div>
+</div>
+
+<div class="controls">
+  <input type="text" id="searchBox" placeholder="🔍 ค้นหางาน..." oninput="filterTasks()">
+  <button class="filter-btn" onclick="setFilter('all',this)">ทั้งหมด</button>
+  <button class="filter-btn" onclick="setFilter('pending',this)">รอดำเนินการ</button>
+  <button class="filter-btn" onclick="setFilter('doing',this)">กำลังทำ</button>
+  <button class="filter-btn" onclick="setFilter('done',this)">เสร็จแล้ว</button>
+  <button class="filter-btn active" onclick="setFilter('high',this)">🔴 สำคัญมาก</button>
+  <button style="margin-left:auto;background:#FF6B35;color:#fff;border:none;border-radius:6px;padding:6px 14px;cursor:pointer;font-family:'Sarabun',sans-serif;font-size:12px" onclick="exportProgress()">📋 Export สรุป</button>
+</div>
+
+<div class="main" id="mainContent"></div>
+
+<div class="main" style="padding-top:0">
+  <div class="timeline">
+    <h3>📅 Timeline 90 วัน</h3>
+    <div class="month-markers">
+      <div class="month-marker">พฤษภาคม</div>
+      <div class="month-marker">มิถุนายน</div>
+      <div class="month-marker">กรกฎาคม</div>
+    </div>
+    <div id="ganttChart"></div>
+  </div>
+</div>
+
+<div class="summary-bar">
+  <div class="sum-item">เป้าหมาย: <span>550,000 บาท/เดือน</span></div>
+  <div class="sum-item">Fixed Cost: <span>514,800 บาท/เดือน</span></div>
+  <div class="sum-item">กันชน: <span>+35,200 บาท</span></div>
+  <div class="sum-item">ระยะเวลา: <span>3 เดือน (พ.ค.–ก.ค. 2569)</span></div>
+</div>
+
+<script>
+const TASKS = [
+  // Strategy 1: TikTok
+  { id:1,  sec:"TikTok Marketing",      color:"FF6B35", title:"รวบรวม micro-influencer แม่เด็กในพื้นที่ 10 คน",                    owner:"ฝ่ายการตลาด",    deadline:"7 พ.ค.",  pri:"high",  status:"pending" },
+  { id:2,  sec:"TikTok Marketing",      color:"FF6B35", title:"สร้าง/อัพเดต TikTok, Instagram, Facebook Page ให้ครบ",             owner:"ฝ่ายการตลาด",    deadline:"7 พ.ค.",  pri:"high",  status:"pending" },
+  { id:3,  sec:"TikTok Marketing",      color:"FF6B35", title:"เตรียม Free-visit Voucher + Briefing Doc ให้ Influencer",           owner:"ผู้จัดการร้าน",  deadline:"10 พ.ค.", pri:"mid",   status:"pending" },
+  { id:4,  sec:"TikTok Marketing",      color:"FF6B35", title:"ถ่ายคลิปสาธิตกิจกรรมเม็ดบีท (raw 5 นาที)",                        owner:"พนักงานหน้าร้าน",deadline:"14 พ.ค.", pri:"high",  status:"pending" },
+  { id:5,  sec:"TikTok Marketing",      color:"FF6B35", title:"Post คลิปแรก + Boost Facebook 200 บาท",                            owner:"ฝ่ายการตลาด",    deadline:"15 พ.ค.", pri:"mid",   status:"pending" },
+  { id:6,  sec:"TikTok Marketing",      color:"FF6B35", title:"ติดตามผล Reach/View และ DM Inquiry ทุกสัปดาห์",                    owner:"ฝ่ายการตลาด",    deadline:"ทุกสัปดาห์",pri:"mid", status:"pending" },
+  // Strategy 2: Birthday
+  { id:7,  sec:"Birthday Package",      color:"0097B2", title:"กำหนดราคา + รายละเอียด Birthday Package ทั้ง 3 ระดับ",             owner:"ผู้จัดการร้าน",  deadline:"7 พ.ค.",  pri:"high",  status:"pending" },
+  { id:8,  sec:"Birthday Package",      color:"0097B2", title:"ออกแบบโปสเตอร์ / เมนู Package สวยงาม",                            owner:"ฝ่ายการตลาด",    deadline:"12 พ.ค.", pri:"high",  status:"pending" },
+  { id:9,  sec:"Birthday Package",      color:"0097B2", title:"เตรียม Prop + ตกแต่งพื้นฐาน + Shopping List",                     owner:"พนักงานหน้าร้าน",deadline:"10 พ.ค.", pri:"mid",   status:"pending" },
+  { id:10, sec:"Birthday Package",      color:"0097B2", title:"โพสต์ Facebook + Line OA แนะนำ Package",                           owner:"ฝ่ายการตลาด",    deadline:"15 พ.ค.", pri:"mid",   status:"pending" },
+  { id:11, sec:"Birthday Package",      color:"0097B2", title:"เปิดรับจอง Birthday ผ่าน Line OA และ Facebook",                   owner:"ผู้จัดการร้าน",  deadline:"15 พ.ค.", pri:"mid",   status:"pending" },
+  // Strategy 3: Membership
+  { id:12, sec:"Membership Program",    color:"F5A623", title:"ตั้งค่าระบบสมาชิก 3 Tier ใน Foodstory CRM",                       owner:"ผู้จัดการร้าน",  deadline:"14 พ.ค.", pri:"high",  status:"pending" },
+  { id:13, sec:"Membership Program",    color:"F5A623", title:"ออกแบบ Member Card + ป้ายประชาสัมพันธ์หน้าร้าน",                 owner:"ฝ่ายการตลาด",    deadline:"17 พ.ค.", pri:"mid",   status:"pending" },
+  { id:14, sec:"Membership Program",    color:"F5A623", title:"ฝึกพนักงานชวนลูกค้าสมัครสมาชิกทุกบิล",                           owner:"ผู้จัดการร้าน",  deadline:"15 พ.ค.", pri:"high",  status:"pending" },
+  { id:15, sec:"Membership Program",    color:"F5A623", title:"ตั้งค่า Line OA แจ้งสิทธิ์อัตโนมัติเมื่อลูกค้าเลื่อนระดับ",    owner:"ผู้จัดการร้าน",  deadline:"21 พ.ค.", pri:"mid",   status:"pending" },
+  // Strategy 4: Weekday
+  { id:16, sec:"Weekday Traffic",       color:"8E44AD", title:"รวบรวมรายชื่อโรงเรียนอนุบาลในรัศมี 10 กม. พร้อมเบอร์",          owner:"ผู้จัดการร้าน",  deadline:"12 พ.ค.", pri:"high",  status:"pending" },
+  { id:17, sec:"Weekday Traffic",       color:"8E44AD", title:"จัดทำ Proposal / ใบเสนอราคา Field Trip ส่งโรงเรียน 5 แห่ง",     owner:"ผู้จัดการร้าน",  deadline:"14 พ.ค.", pri:"high",  status:"pending" },
+  { id:18, sec:"Weekday Traffic",       color:"8E44AD", title:"เปิด Parents Night Out ทดลอง 2 ศุกร์แรก ประกาศ Line OA",         owner:"ผู้จัดการร้าน",  deadline:"15 พ.ค.", pri:"mid",   status:"pending" },
+  { id:19, sec:"Weekday Traffic",       color:"8E44AD", title:"โพสต์ Weekday Special ทุกวันอาทิตย์เย็น Facebook/Line",          owner:"ฝ่ายการตลาด",    deadline:"ทุกอาทิตย์",pri:"low",  status:"pending" },
+  // Strategy 5: Content
+  { id:20, sec:"Content & Community",   color:"27AE60", title:"จัดทำ Content Calendar เดือน พ.ค. ทุก Platform",                  owner:"ฝ่ายการตลาด",    deadline:"7 พ.ค.",  pri:"high",  status:"pending" },
+  { id:21, sec:"Content & Community",   color:"27AE60", title:"ถ่ายภาพ/คลิป Stock บรรยากาศร้าน 30+ ชิ้น",                      owner:"พนักงานหน้าร้าน",deadline:"10 พ.ค.", pri:"mid",   status:"pending" },
+  { id:22, sec:"Content & Community",   color:"27AE60", title:"ตั้งค่า Auto-reply Line OA + Template ตอบราคา",                   owner:"ผู้จัดการร้าน",  deadline:"10 พ.ค.", pri:"high",  status:"pending" },
+  { id:23, sec:"Content & Community",   color:"27AE60", title:"สร้าง Instagram Highlights: Package, กิจกรรม, รีวิว, Map",        owner:"ฝ่ายการตลาด",    deadline:"14 พ.ค.", pri:"mid",   status:"pending" },
+  // KPI Reviews
+  { id:24, sec:"KPI Review",            color:"E74C3C", title:"KPI Review ครั้งที่ 1 — สิ้นเดือน พ.ค. (ยอด, บิล, สมาชิก, TikTok)",owner:"เจ้าของ (Boss)", deadline:"31 พ.ค.", pri:"high",  status:"pending" },
+  { id:25, sec:"KPI Review",            color:"E74C3C", title:"KPI Review ครั้งที่ 2 — สิ้นเดือน มิ.ย. + ปรับแผน",              owner:"เจ้าของ (Boss)", deadline:"30 มิ.ย.", pri:"high",  status:"pending" },
+  { id:26, sec:"KPI Review",            color:"E74C3C", title:"KPI Review ครั้งที่ 3 — สิ้น ก.ค. สรุปผล 90 วัน",               owner:"เจ้าของ (Boss)", deadline:"31 ก.ค.", pri:"high",  status:"pending" },
+
+  // ===== สัปดาห์ที่ 1: แผนงานหลัก 3 กลยุทธ์ (28 เม.ย.–4 พ.ค.) =====
+  // -- INFLUENCER --
+  { id:27, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[จ 28/4 | 11:00] ค้นหา micro-influencer แม่เด็กในพื้นที่ (รอบแรก 5 คน) ผ่าน IG/FB ค้นหา #คาเฟ่เด็ก พร้อมพื้นที่ → เช็ค followers 1K-50K + engagement >3%", owner:"ผู้จัดการร้าน", deadline:"28 เม.ย.", pri:"high", status:"pending" },
+  { id:28, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[อ 29/4 | 11:00] คัดกรอง Influencer: ดู 5 โพสต์ล่าสุดต่อคน เช็ค content จริง ไม่ใช่ bot → เพิ่มรายชื่อให้ครบ 10 คน จาก FB group แม่และเด็กในพื้นที่", owner:"ผู้จัดการร้าน", deadline:"29 เม.ย.", pri:"high", status:"pending" },
+  { id:29, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[พ 30/4 | 11:00] เขียน DM Template 2 เวอร์ชัน (IG + FB Messenger): แนะนำร้าน → ชม content → เชิญมาลองฟรี → ขอรีวิวถ้าชอบ", owner:"ผู้จัดการร้าน", deadline:"30 เม.ย.", pri:"high", status:"pending" },
+  { id:30, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[พฤ 1/5 | 11:00] ส่ง DM Influencer กลุ่มแรก 5 คน (Personalize ชื่อทุกคน) → จดวันที่ส่ง + ตั้ง Reminder Follow up 3 วัน", owner:"ผู้จัดการร้าน", deadline:"1 พ.ค.", pri:"high", status:"pending" },
+  { id:31, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[ศ 2/5 | 11:00] ส่ง DM กลุ่ม 2 อีก 5 คน → เช็ค inbox ดู reply กลุ่มแรก → อัพเดต Status: ส่ง/ตอบ/นัด/ไม่ตอบ", owner:"ผู้จัดการร้าน", deadline:"2 พ.ค.", pri:"high", status:"pending" },
+  { id:32, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[อา 4/5 | 13:00] สรุป Influencer Outreach สัปดาห์แรก: ส่งกี่คน/ตอบกี่คน/นัดได้กี่คน → วางเป้าสัปดาห์ 2 ให้ได้นัดจริงอย่างน้อย 2 คน", owner:"ผู้จัดการร้าน", deadline:"4 พ.ค.", pri:"high", status:"pending" },
+  // -- SOCIAL PAGE --
+  { id:33, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[จ 28/4 | 13:00] อัพเดต Facebook Page: ตรวจ About/ที่อยู่/เวลาทำการ → เปลี่ยน Cover Photo → เพิ่ม Menu section → ตั้ง CTA Button → ตั้ง Auto-Reply", owner:"ผู้จัดการร้าน", deadline:"28 เม.ย.", pri:"high", status:"pending" },
+  { id:34, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[อ 29/4 | 13:00] อัพเดต Instagram: แก้ Bio ให้มี emoji+keyword → เพิ่ม Link in Bio (Line OA) → สร้าง Highlights 3 หัวข้อ: เมนู/ปาร์ตี้/โปร → ทำ Cover Highlight ใน Canva", owner:"ผู้จัดการร้าน", deadline:"29 เม.ย.", pri:"high", status:"pending" },
+  { id:35, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[พ 30/4 | 13:00] อัพเดต TikTok: แก้ Bio+Username → เพิ่ม Link → ตั้ง Business Account → เปิด Creator Tools → โพสต์คลิปแรก 'ทัวร์ร้าน 15 วิ' ถ้ายังไม่มีโพสต์เลย", owner:"ผู้จัดการร้าน", deadline:"30 เม.ย.", pri:"high", status:"pending" },
+  // -- BIRTHDAY PACKAGE --
+  { id:36, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[พฤ 1/5 | 13:00] กำหนดโครงสร้าง 3 tier: Basic/Premium/Deluxe → ระบุสิ่งที่รวม/จำนวนคน min-max/จำนวนชั่วโมงต่อ tier → เขียน checklist ลง A4", owner:"ผู้จัดการร้าน", deadline:"1 พ.ค.", pri:"high", status:"pending" },
+  { id:37, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[ศ 2/5 | 13:00] คำนวณราคา: Food Cost ต่อคน → บวก overhead → เทียบราคาคู่แข่งใน Google/FB → สรุปราคา 3 tier + เงื่อนไข (มัดจำ 50%, จองล่วงหน้า 7 วัน)", owner:"ผู้จัดการร้าน", deadline:"2 พ.ค.", pri:"high", status:"pending" },
+  { id:38, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[ส 3/5 | 13:00] ทำ Proposal เอกสาร A4 ใน Canva/Word: ตาราง 3 tier+ราคา+รายการ → รูปบรรยากาศ → T&C การจอง → ช่องทางติดต่อ → Export PDF", owner:"ผู้จัดการร้าน", deadline:"3 พ.ค.", pri:"high", status:"pending" },
+  { id:39, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[อา 4/5 | 11:00] เปิดตัว Birthday Package: โพสต์ FB+IG พร้อม Proposal → Broadcast Line OA → ตั้ง Auto-Reply เมื่อมีคนพิมพ์ 'ปาร์ตี้/วันเกิด' → แจ้งพนักงานทุกคน", owner:"ผู้จัดการร้าน", deadline:"4 พ.ค.", pri:"high", status:"pending" },
+  // -- สรุปสัปดาห์ --
+  { id:40, sec:"แผนรายวัน สัปดาห์ที่ 1", color:"1A2E4A", title:"[อา 4/5 | 14:00] วางแผนสัปดาห์ 2: สรุปผลทั้ง 3 แผน → นัด Influencer จริงๆ อย่างน้อย 2 คน → เตรียมคอนเทนต์ Content Calendar พ.ค.", owner:"ผู้จัดการร้าน", deadline:"4 พ.ค.", pri:"high", status:"pending" },
+];
+
+const GANTT = [
+  { label:"TikTok Influencer",  start:0,   width:100, color:"FF6B35" },
+  { label:"Birthday Package",   start:0,   width:100, color:"0097B2" },
+  { label:"Membership CRM",     start:10,  width:90,  color:"F5A623" },
+  { label:"School Field Trip",  start:30,  width:70,  color:"8E44AD" },
+  { label:"Parents Night Out",  start:30,  width:70,  color:"9B59B6" },
+  { label:"Content Calendar",   start:0,   width:100, color:"27AE60" },
+  { label:"KPI Reviews",        start:30,  width:5,   color:"E74C3C", extra:[{s:63,w:5},{s:96,w:4}] },
+];
+
+let currentFilter = 'high';
+let savedStatuses = JSON.parse(localStorage.getItem('pcc_tasks') || '{}');
+
+TASKS.forEach(t => { if(savedStatuses[t.id]) t.status = savedStatuses[t.id]; });
+
+function saveStatus(id, status) {
+  savedStatuses[id] = status;
+  localStorage.setItem('pcc_tasks', JSON.stringify(savedStatuses));
+  localStorage.setItem('pcc_updated', new Date().toLocaleString('th-TH'));
+  document.getElementById('lastUpdate').textContent = new Date().toLocaleString('th-TH');
+}
+
+function updateStats() {
+  const total = TASKS.length;
+  const done = TASKS.filter(t=>t.status==='done').length;
+  const doing = TASKS.filter(t=>t.status==='doing').length;
+  const pending = TASKS.filter(t=>t.status==='pending').length;
+  document.getElementById('st-total').textContent = total;
+  document.getElementById('st-done').textContent = done;
+  document.getElementById('st-doing').textContent = doing;
+  document.getElementById('st-pending').textContent = pending;
+
+  // Role progress
+  const roles = ['ฝ่ายการตลาด','ผู้จัดการร้าน','พนักงานหน้าร้าน','เจ้าของ (Boss)'];
+  const roleColors = ['FF6B35','0097B2','F5A623','1A2E4A'];
+  const rp = document.getElementById('roleProgress');
+  rp.innerHTML = '';
+  roles.forEach((r, ri) => {
+    const rt = TASKS.filter(t=>t.owner===r);
+    const rd = rt.filter(t=>t.status==='done').length;
+    const pct = rt.length ? Math.round(rd/rt.length*100) : 0;
+    rp.innerHTML += `<div class="role-item">
+      <div class="role-name" style="color:#${roleColors[ri]}">${r}<span style="color:#8899AA">${rd}/${rt.length}</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:#${roleColors[ri]}"></div></div>
+    </div>`;
+  });
+}
+
+function renderTasks() {
+  const search = document.getElementById('searchBox').value.toLowerCase();
+  const sections = [...new Set(TASKS.map(t=>t.sec))];
+  const main = document.getElementById('mainContent');
+  main.innerHTML = '';
+
+  sections.forEach(sec => {
+    const secTasks = TASKS.filter(t => {
+      if(t.sec !== sec) return false;
+      if(search && !t.title.toLowerCase().includes(search) && !t.owner.toLowerCase().includes(search)) return false;
+      if(currentFilter === 'pending' && t.status !== 'pending') return false;
+      if(currentFilter === 'doing'   && t.status !== 'doing')   return false;
+      if(currentFilter === 'done'    && t.status !== 'done')     return false;
+      if(currentFilter === 'high'    && t.pri    !== 'high')     return false;
+      return true;
+    });
+    if(!secTasks.length) return;
+
+    const secColor = TASKS.find(t=>t.sec===sec).color;
+    const doneCount = secTasks.filter(t=>t.status==='done').length;
+
+    const div = document.createElement('div');
+    div.className = 'section';
+    div.innerHTML = `
+      <div class="section-header" onclick="toggleSection('s${sec.replace(/\s/g,'_')}')">
+        <span class="section-tag" style="background:#${secColor}">${sec}</span>
+        <span class="section-count">${doneCount}/${secTasks.length} เสร็จ</span>
+        <span class="toggle-icon" id="ti_s${sec.replace(/\s/g,'_')}">▾</span>
+      </div>
+      <div class="section-body" id="s${sec.replace(/\s/g,'_')}">
+        ${secTasks.map(t => renderCard(t, secColor)).join('')}
+      </div>`;
+    main.appendChild(div);
+  });
+}
+
+function renderCard(t, color) {
+  const statusClass = t.status === 'done' ? 'done' : t.status === 'doing' ? 'doing' : '';
+  const cbClass = t.status === 'done' ? 'checked' : t.status === 'doing' ? 'doing' : '';
+  const cbIcon = t.status === 'done' ? '✓' : t.status === 'doing' ? '⚡' : '';
+  const priClass = t.pri === 'high' ? 'pri-high' : t.pri === 'mid' ? 'pri-mid' : 'pri-low';
+  const priLabel = t.pri === 'high' ? '🔴 สูง' : t.pri === 'mid' ? '🟡 กลาง' : '🟢 ต่ำ';
+  return `<div class="task-card ${statusClass}" id="card${t.id}">
+    <div class="checkbox ${cbClass}" onclick="cycleStatus(${t.id})">${cbIcon}</div>
+    <div class="task-info">
+      <div class="task-title">${t.title}</div>
+      <div class="task-meta">
+        <span class="meta-tag owner-tag">${t.owner}</span>
+        <span class="meta-tag date-tag">📅 ${t.deadline}</span>
+        <span class="meta-tag ${priClass}">${priLabel}</span>
+      </div>
+    </div>
+    <select class="status-select" onchange="setStatus(${t.id}, this.value)">
+      <option value="pending" ${t.status==='pending'?'selected':''}>⏳ รอดำเนินการ</option>
+      <option value="doing"   ${t.status==='doing'  ?'selected':''}>⚡ กำลังทำ</option>
+      <option value="done"    ${t.status==='done'   ?'selected':''}>✅ เสร็จแล้ว</option>
+    </select>
+  </div>`;
+}
+
+function cycleStatus(id) {
+  const t = TASKS.find(t=>t.id===id);
+  const order = ['pending','doing','done'];
+  const idx = order.indexOf(t.status);
+  t.status = order[(idx+1)%3];
+  saveStatus(id, t.status);
+  renderTasks(); updateStats();
+}
+
+function setStatus(id, val) {
+  const t = TASKS.find(t=>t.id===id);
+  t.status = val;
+  saveStatus(id, val);
+  renderTasks(); updateStats();
+}
+
+function toggleSection(id) {
+  const el = document.getElementById(id);
+  const ti = document.getElementById('ti_'+id);
+  if(el.style.display==='none'){el.style.display='grid';ti.style.transform=''}
+  else{el.style.display='none';ti.style.transform='rotate(-90deg)'}
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+function filterTasks() { renderTasks(); }
+
+function renderGantt() {
+  const g = document.getElementById('ganttChart');
+  g.innerHTML = GANTT.map(row => {
+    let bars = `<div class="gantt-bar" style="left:${row.start}%;width:${row.width}%;background:#${row.color};min-width:4px">${row.width>15?row.label:''}</div>`;
+    if(row.extra) row.extra.forEach(e => {
+      bars += `<div class="gantt-bar" style="left:${e.s}%;width:${e.w}%;background:#${row.color};min-width:4px"></div>`;
+    });
+    return `<div class="gantt-row">
+      <div class="gantt-label">${row.label}</div>
+      <div class="gantt-track">${bars}</div>
+    </div>`;
+  }).join('');
+}
+
+function exportProgress() {
+  const lines = ['Playcloudcafe Task Tracker — Export', new Date().toLocaleString('th-TH'), ''];
+  const sections = [...new Set(TASKS.map(t=>t.sec))];
+  sections.forEach(sec => {
+    lines.push('=== ' + sec + ' ===');
+    TASKS.filter(t=>t.sec===sec).forEach(t => {
+      const status = t.status==='done'?'[✓]':t.status==='doing'?'[⚡]':'[ ]';
+      lines.push(`${status} ${t.title} | ${t.owner} | ${t.deadline}`);
+    });
+    lines.push('');
+  });
+  const done = TASKS.filter(t=>t.status==='done').length;
+  lines.push(`รวม: เสร็จ ${done}/${TASKS.length} งาน (${Math.round(done/TASKS.length*100)}%)`);
+  const blob = new Blob([lines.join('\n')], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'playcloudcafe_tasks.txt'; a.click();
+}
+
+// Init
+document.getElementById('lastUpdate').textContent = localStorage.getItem('pcc_updated') || 'ยังไม่มีการอัพเดต';
+document.getElementById('dateToday').textContent = new Date().toLocaleDateString('th-TH', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+renderTasks(); updateStats(); renderGantt();
+</script>
+</body>
+</html>
